@@ -15,6 +15,8 @@ Guidance for coding agents in this repository. `CLAUDE.md` is a symlink to this 
 
 - Follow the plan-first pipeline of `core:dev-flow` (`references/pipeline.md`).
 - Plans: `.agents/plans/`; backlog: `.agents/plans/backlog/`; agent specs: `.agents/specs/`.
+- Build from source: `docs/development.md`. Release runbook (tags, versions, secrets, local
+  signed builds): `.agents/specs/release.md`. `README.md` is for users only.
 - Integration branch: `dev`. Do not push to `main` without the owner's approval.
 - Gate: `make verify` (added by the first plan).
 
