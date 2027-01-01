@@ -112,8 +112,9 @@ on the same Wi-Fi or Ethernet network as the device. The app does not print.
 
 What you can check without a scanner:
 
-1. Open the app. The first screen shows "No scanner" and a disabled Scan button.
-2. Local network permission: tap "No scanner" (on Mac, click "Find Scanners…" in the sidebar).
+1. Open the app. On iPhone and iPad, the first screen shows "No scanner yet" and an "Add
+   Scanner" button. On Mac, the sidebar shows "No saved scanners." and "Find Scanners…".
+2. Local network permission: tap "Add Scanner" (on Mac, click "Find Scanners…").
    The Scanners page opens and starts a search. iOS shows the system prompt with this text: "MereScan connects to your
    scanner on the local network to scan documents."
    If you tap "Don't Allow", the app shows a card that explains how to allow it in Settings.
@@ -129,6 +130,9 @@ if it changes. The app uses no other network service.
 
 Data: the app collects no data and sends no data to any server. Scanned pages stay in the
 temporary folder of the app until the user saves or shares them, or starts a new document.
+
+Privacy Policy, Help and Send feedback links: on iPhone and iPad, tap the gear button to
+open Settings; on Mac, use the Help menu or the links at the bottom of the right-hand panel.
 
 Contact for questions: https://merescan.seilbekskindirov.dev/
 
@@ -152,4 +156,4 @@ synthetic page.
 | Promotional text | 125 | 170 |
 | Description | 1776 | 4000 |
 | Keywords | 97 | 100 |
-| App Review notes | 1913 | 4000 |
+| App Review notes | 2179 | 4000 |
