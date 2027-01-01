@@ -464,7 +464,7 @@ jobs:
           check CFBundleShortVersionString "$BUILD_NAME"
           check CFBundleVersion "$BUILD_NUMBER"
           codesign --verify --deep --strict "$app"
-          codesign -dv "$app" 2> "$RUNNER_TEMP/codesign.txt"
+          codesign -dvv "$app" 2> "$RUNNER_TEMP/codesign.txt"
           grep -qx "TeamIdentifier=${APPLE_TEAM_ID}" "$RUNNER_TEMP/codesign.txt" \
             || { echo "::error::Team identifier mismatch."; exit 1; }
           grep -q '^Authority=Apple Distribution' "$RUNNER_TEMP/codesign.txt" \
