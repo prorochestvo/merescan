@@ -16,6 +16,7 @@ class ScanColors extends ThemeExtension<ScanColors> {
     required this.sidebar,
     required this.line,
     required this.muted,
+    required this.link,
     required this.paper,
     required this.errorFill,
     required this.errorLine,
@@ -30,6 +31,9 @@ class ScanColors extends ThemeExtension<ScanColors> {
   final Color line;
   final Color muted;
 
+  /// Text link on [sidebar]; at least 4.5:1 contrast in both themes.
+  final Color link;
+
   /// The sheet of paper and the chip surface.
   final Color paper;
   final Color errorFill;
@@ -41,6 +45,7 @@ class ScanColors extends ThemeExtension<ScanColors> {
     sidebar: Color(0xFFF5F5F7),
     line: Color(0xFFD9D9DE),
     muted: Color(0xFF6E6E73),
+    link: Color(0xFF0066CC),
     paper: Color(0xFFFFFFFF),
     errorFill: Color(0xFFFFF4E5),
     errorLine: Color(0xFFFFD8A8),
@@ -52,6 +57,7 @@ class ScanColors extends ThemeExtension<ScanColors> {
     sidebar: Color(0xFF2C2C2E),
     line: Color(0xFF3A3A3C),
     muted: Color(0xFF98989D),
+    link: Color(0xFF64B5FF),
     paper: Color(0xFF1C1C1E),
     errorFill: Color(0xFF3A2A12),
     errorLine: Color(0xFF6B4A12),
@@ -64,6 +70,7 @@ class ScanColors extends ThemeExtension<ScanColors> {
     Color? sidebar,
     Color? line,
     Color? muted,
+    Color? link,
     Color? paper,
     Color? errorFill,
     Color? errorLine,
@@ -73,6 +80,7 @@ class ScanColors extends ThemeExtension<ScanColors> {
     sidebar: sidebar ?? this.sidebar,
     line: line ?? this.line,
     muted: muted ?? this.muted,
+    link: link ?? this.link,
     paper: paper ?? this.paper,
     errorFill: errorFill ?? this.errorFill,
     errorLine: errorLine ?? this.errorLine,
@@ -87,6 +95,7 @@ class ScanColors extends ThemeExtension<ScanColors> {
       sidebar: Color.lerp(sidebar, other.sidebar, t)!,
       line: Color.lerp(line, other.line, t)!,
       muted: Color.lerp(muted, other.muted, t)!,
+      link: Color.lerp(link, other.link, t)!,
       paper: Color.lerp(paper, other.paper, t)!,
       errorFill: Color.lerp(errorFill, other.errorFill, t)!,
       errorLine: Color.lerp(errorLine, other.errorLine, t)!,

@@ -101,6 +101,17 @@ void main() {
         expect(data.hasAction(ui.SemanticsAction.tap), isTrue);
         expect(find.byKey(Key('site-link-$name')), findsOneWidget);
       }
+
+      // No tap node without a label (an InkWell that did not merge).
+      final unlabeled = find.semantics
+          .byAction(ui.SemanticsAction.tap)
+          .evaluate()
+          .where((n) {
+            final d = n.getSemanticsData();
+            return d.label.isEmpty && d.tooltip.isEmpty;
+          })
+          .toList();
+      expect(unlabeled, isEmpty);
     } finally {
       semantics.dispose();
     }

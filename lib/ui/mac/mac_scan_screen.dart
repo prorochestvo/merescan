@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../document/document.dart';
 import '../scan_session.dart';
 import '../scanner_controller.dart';
 import '../scanner_store.dart';
+import '../site_links.dart';
 import '../theme.dart';
 import '../widgets/error_card.dart';
 import '../widgets/page_strip.dart';
@@ -16,6 +18,8 @@ import 'scanner_list.dart';
 import 'trust_sheet.dart';
 
 const double _inspectorWidth = 290;
+
+Future<bool> _launch(Uri uri) => launchUrl(uri);
 
 class _PreviewIntent extends Intent {
   const _PreviewIntent();
@@ -64,6 +68,7 @@ class MacScanScreen extends StatefulWidget {
     super.key,
     required this.session,
     required this.controller,
+    this.launcher = _launch,
   });
 
   final ScanSession session;
@@ -71,6 +76,9 @@ class MacScanScreen extends StatefulWidget {
   /// The saved scanners. The sidebar lists them, and the Scanners window
   /// requests go through it.
   final ScannerController controller;
+
+  /// Opens the site links of the inspector footer.
+  final UriLauncher launcher;
 
   @override
   State<MacScanScreen> createState() => _MacScanScreenState();
@@ -609,28 +617,95 @@ class _MacScanScreenState extends State<MacScanScreen> {
       ),
       child: SizedBox(
         width: _inspectorWidth,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: DefaultTextStyle.merge(
-            style: const TextStyle(fontSize: 13),
-            child: _s.previewPage != null
-                ? _previewPanel(colors)
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _scannerSection(colors),
-                      if (_s.capabilities != null) ...[
-                        _divider(colors),
-                        _scanSection(colors),
-                        _divider(colors),
-                        _adjustmentsSection(colors),
-                      ],
-                      if (_s.capabilities != null || _s.pageCount > 0) ...[
-                        _divider(colors),
-                        _documentSection(colors),
-                      ],
-                    ],
-                  ),
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: DefaultTextStyle.merge(
+                  style: const TextStyle(fontSize: 13),
+                  child: _s.previewPage != null
+                      ? _previewPanel(colors)
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _scannerSection(colors),
+                            if (_s.capabilities != null) ...[
+                              _divider(colors),
+                              _scanSection(colors),
+                              _divider(colors),
+                              _adjustmentsSection(colors),
+                            ],
+                            if (_s.capabilities != null ||
+                                _s.pageCount > 0) ...[
+                              _divider(colors),
+                              _documentSection(colors),
+                            ],
+                          ],
+                        ),
+                ),
+              ),
+            ),
+            Divider(height: 1, color: colors.line),
+            _siteLinks(colors),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // The own Material lets the InkWell show its focus and splash above the
+  // opaque inspector background.
+  Widget _siteLinks(ScanColors colors) => Material(
+    type: MaterialType.transparency,
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            _siteLink(colors, privacyPolicyUri, privacyPolicyLabel, 'privacy'),
+            _siteLinkDot(colors),
+            _siteLink(colors, helpUri, helpLabel, 'help'),
+            _siteLinkDot(colors),
+            _siteLink(colors, feedbackUri, feedbackLabel, 'feedback'),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _siteLinkDot(ScanColors colors) => ExcludeSemantics(
+    child: Text('\u00B7', style: TextStyle(color: colors.muted, fontSize: 12)),
+  );
+
+  Widget _siteLink(ScanColors colors, Uri uri, String label, String keyName) {
+    Future<void> open() async {
+      try {
+        await widget.launcher(uri);
+      } catch (_) {}
+    }
+
+    return MergeSemantics(
+      child: Semantics(
+        link: true,
+        label: label,
+        child: InkWell(
+          key: Key('site-link-$keyName'),
+          onTap: open,
+          child: ExcludeSemantics(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: colors.link,
+                fontSize: 12,
+                decoration: TextDecoration.underline,
+                decorationColor: colors.link,
+              ),
+            ),
           ),
         ),
       ),

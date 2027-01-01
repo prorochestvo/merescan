@@ -320,17 +320,18 @@ class _SettingsSheetState extends State<SettingsSheet> {
       } catch (_) {}
     }
 
-    return Semantics(
-      link: true,
-      label: label,
-      onTap: open,
-      child: InkWell(
-        key: Key('site-link-$keyName'),
-        onTap: open,
-        child: ExcludeSemantics(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Text(label),
+    return MergeSemantics(
+      child: Semantics(
+        link: true,
+        label: label,
+        child: InkWell(
+          key: Key('site-link-$keyName'),
+          onTap: open,
+          child: ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text(label),
+            ),
           ),
         ),
       ),
