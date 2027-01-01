@@ -187,6 +187,7 @@ class SettingsRelayHost {
       ],
       selectedId: _controller.selectedScannerId,
       lockReason: _controller.lockReason(),
+      selectLockReason: _controller.selectLockReason(),
       discoveryState: _controller.discoveryState,
       discovered: [
         for (final f in _controller.discovered)
@@ -245,7 +246,10 @@ class SettingsRelayHost {
             args['name']! as String,
           );
         case 'remove':
-          await _controller.remove(args['id']! as String);
+          await _scan.changeScanners(
+            () => _controller.remove(args['id']! as String),
+            owner: _owner,
+          );
         case 'searchAgain':
           _controller.searchAgain();
         case 'trust':

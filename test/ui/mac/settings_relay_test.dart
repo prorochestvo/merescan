@@ -244,6 +244,7 @@ void main() {
         scanners: const [],
         selectedId: null,
         lockReason: null,
+        selectLockReason: null,
         discoveryState: DiscoveryState.idle,
         discovered: const [],
         error: null,
@@ -412,6 +413,127 @@ void main() {
         expect(h.controller.trustRequest, isNotNull);
         expect(h.controller.trustRequest!.owner, isNull);
         expect(h.session.phase, SessionPhase.connecting);
+      },
+    );
+
+    test('removing the selected scanner opens the next scanner\'s prompt in '
+        'Settings', () async {
+      final started = Completer<void>();
+      final release = Completer<void>()..complete();
+      client.dispose();
+      host.dispose();
+      h.session.dispose();
+      h = SessionHarness(
+        root,
+        clientFactory: (e, t, {pin}) => e.port == 3911
+            ? _GatedTrustClient(e, started, release)
+            : WsdClient(e, trace: t, busyRetryDelays: const []),
+      );
+      native = _Native();
+      host = SettingsRelayHost(
+        controller: h.controller,
+        session: h.session,
+        link: native.main,
+      );
+      client = SettingsRelayClient(native.settings);
+      await openWindow();
+      await command('add', {'address': address()});
+      await h.session.connect();
+      await command('add', {'address': '192.0.2.20:3911'});
+      final first = h.controller.scanners.first.id;
+      expect((await command('remove', {'id': first})).ok, isTrue);
+      await pumpEventQueue();
+      expect(h.controller.trustRequest, isNotNull);
+      expect(h.controller.trustRequest!.owner, same(host.owner));
+      h.controller.trustRequest!.decline();
+    });
+
+    test(
+      'a queued removal keeps its owner while an earlier add finishes',
+      () async {
+        final started = Completer<void>();
+        final release = Completer<void>()..complete();
+        final storage = BlockableStorage();
+        client.dispose();
+        host.dispose();
+        h.session.dispose();
+        h = SessionHarness(
+          root,
+          storage: storage,
+          clientFactory: (e, t, {pin}) => e.port == 3911
+              ? _GatedTrustClient(e, started, release)
+              : WsdClient(e, trace: t, busyRetryDelays: const []),
+        );
+        native = _Native();
+        host = SettingsRelayHost(
+          controller: h.controller,
+          session: h.session,
+          link: native.main,
+        );
+        client = SettingsRelayClient(native.settings);
+        await openWindow();
+        await command('add', {'address': address()});
+        await h.session.connect();
+        await command('add', {'address': '192.0.2.20:3911'});
+        final first = h.controller.scanners.first.id;
+        storage.blockNextWrite();
+        final adding = command('add', {'address': '127.0.0.1:1'});
+        await storage.writeStarted;
+        final removing = command('remove', {'id': first});
+        await pumpEventQueue();
+        storage.releaseWrite();
+        expect((await adding).ok, isTrue);
+        expect((await removing).ok, isTrue);
+        await pumpEventQueue();
+        expect(h.controller.trustRequest, isNotNull);
+        expect(h.controller.trustRequest!.owner, same(host.owner));
+        h.controller.trustRequest!.decline();
+      },
+    );
+
+    test(
+      'a document locks both reasons, a connection locks only removal',
+      () async {
+        await openWindow();
+        await command('add', {'address': address()});
+        await h.session.connect();
+        expect(client.snapshot!.lockReason, isNull);
+        expect(client.snapshot!.selectLockReason, isNull);
+        await h.session.scanNextPage();
+        await pumpEventQueue();
+        expect(client.snapshot!.lockReason, isNotNull);
+        expect(client.snapshot!.selectLockReason, isNotNull);
+        h.session.newDocument();
+        await pumpEventQueue();
+
+        final started = Completer<void>();
+        final release = Completer<void>();
+        client.dispose();
+        host.dispose();
+        h.session.dispose();
+        h = SessionHarness(
+          root,
+          clientFactory: (e, t, {pin}) =>
+              _GatedTrustClient(e, started, release),
+        );
+        native = _Native();
+        host = SettingsRelayHost(
+          controller: h.controller,
+          session: h.session,
+          link: native.main,
+        );
+        client = SettingsRelayClient(native.settings);
+        await openWindow();
+        await command('add', {'address': '192.0.2.20:3911'});
+        final connecting = h.session.connect();
+        await started.future;
+        await pumpEventQueue();
+        expect(client.snapshot!.lockReason, isNotNull);
+        expect(client.snapshot!.selectLockReason, isNull);
+        release.complete();
+        await pumpEventQueue();
+        h.controller.trustRequest?.decline();
+        await connecting;
       },
     );
 

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Regenerates the synthetic CA and the CA-signed leaf (ca.pem, trusted.pem, trusted.key).
+# Regenerates the synthetic CA and two CA-signed leaves (ca.pem, trusted.pem, trusted.key,
+# trusted_wrong_host.pem, trusted_wrong_host.key). The second leaf names only DNS:printer.invalid.
 # macOS rejects a leaf that is valid for more than 398 days, even under a custom trust
 # anchor, so this leaf expires after 397 days. Run this script when the test
 # "the CA-signed fixture is still valid" fails. The CA key stays in a temporary directory.
@@ -33,4 +34,10 @@ openssl genrsa -out trusted.key 2048 2>/dev/null
 openssl req -new -key trusted.key -subj "/O=Synthetic Test/CN=Synthetic Leaf Trusted" -out trusted.csr
 openssl x509 -req -in trusted.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 397 -sha256 \
   -extfile ext.cnf -out trusted.pem 2>/dev/null
-cp ca.pem trusted.pem trusted.key "$out/"
+sed 's/^subjectAltName=.*/subjectAltName=DNS:printer.invalid/' ext.cnf > ext_wrong_host.cnf
+openssl genrsa -out trusted_wrong_host.key 2048 2>/dev/null
+openssl req -new -key trusted_wrong_host.key -subj "/O=Synthetic Test/CN=Synthetic Leaf Wrong Host" \
+  -out trusted_wrong_host.csr
+openssl x509 -req -in trusted_wrong_host.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 397 \
+  -sha256 -extfile ext_wrong_host.cnf -out trusted_wrong_host.pem 2>/dev/null
+cp ca.pem trusted.pem trusted.key trusted_wrong_host.pem trusted_wrong_host.key "$out/"

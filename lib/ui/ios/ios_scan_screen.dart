@@ -428,7 +428,10 @@ class _IosScanScreenState extends State<IosScanScreen> {
           child: Row(
             children: [
               Flexible(
-                child: ScannerChip(state: _scannerState, name: _s.scannerName),
+                child: ScannerChip(
+                  state: _scannerState,
+                  name: widget.controller.selected?.displayName,
+                ),
               ),
               if (line != null) ...[
                 const SizedBox(width: 10),

@@ -40,6 +40,7 @@ SettingsSnapshot _snapshot({
   List<SettingsRow> scanners = const [],
   String? selectedId,
   String? lockReason,
+  String? selectLockReason,
   DiscoveryState discoveryState = DiscoveryState.finished,
   List<SettingsFound> discovered = const [],
   String? error,
@@ -51,6 +52,7 @@ SettingsSnapshot _snapshot({
   scanners: scanners,
   selectedId: selectedId,
   lockReason: lockReason,
+  selectLockReason: selectLockReason,
   discoveryState: discoveryState,
   discovered: discovered,
   error: error,
@@ -179,12 +181,31 @@ void main() {
           scanners: rows,
           selectedId: 'a',
           lockReason: 'Scanning is active.',
+          selectLockReason: 'Scanning is active.',
         ),
       );
       addTearDown(locked.client.dispose);
       await tester.tap(find.byKey(const Key('saved-row-b')));
       await tester.pump();
       expect(locked.link.commands, isEmpty);
+
+      // A connection in progress locks removal, not the selection.
+      final connecting = await _pump(
+        tester,
+        _snapshot(
+          session: 3,
+          scanners: rows,
+          selectedId: 'a',
+          lockReason: 'Wait for the connection.',
+        ),
+      );
+      addTearDown(connecting.client.dispose);
+      await tester.tap(find.byKey(const Key('saved-row-b')));
+      await tester.pump();
+      expect(connecting.link.commands.single.$1, 'select');
+      expect(connecting.link.commands.single.$2['id'], 'b');
+      expect(find.text('Wait for the connection.'), findsNothing);
+      expect(find.textContaining('Click a scanner to use it'), findsOneWidget);
     });
 
     testWidgets('minus and Delete remove the cursor row; lock disables minus', (

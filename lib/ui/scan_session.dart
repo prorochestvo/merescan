@@ -191,7 +191,7 @@ class ScanSession extends ChangeNotifier {
   /// True from the end of the transfer until the page is stored.
   bool _processing = false;
   TrustRequest? _trust;
-  Object? _selectionOwner;
+  final Set<_OwnerScope> _scopes = {};
   Object? _pendingOwner;
 
   /// True when the current cancel came from the app leaving the foreground.
@@ -228,7 +228,9 @@ class ScanSession extends ChangeNotifier {
     return mode == null || dpi == null ? null : scanTimeHint(mode, dpi);
   }
 
-  /// The scanner name, else the host of the endpoint; null before connect.
+  /// The name the scanner reports, else the host of the endpoint; null before
+  /// connect. It is not the saved name: the surfaces show
+  /// `SavedScanner.displayName`.
   String? get scannerName => _caps?.name ?? (_caps == null ? null : _host);
 
   /// True when the last error was a probable local network denial.
@@ -370,16 +372,19 @@ class ScanSession extends ChangeNotifier {
       _connectFailed && _phase == SessionPhase.disconnected;
 
   /// Runs [change] on the saved scanners. A connection that the change
-  /// starts shows its trust prompt on the surface of [owner].
+  /// starts shows its trust prompt on the surface of [owner]. The owner
+  /// belongs to this call only: the controller runs the change in order, and
+  /// the scope travels with it, so an overlapping call cannot replace it.
   Future<T> changeScanners<T>(
     Future<T> Function() change, {
     Object? owner,
   }) async {
-    _selectionOwner = owner;
+    final scope = _OwnerScope(owner);
+    _scopes.add(scope);
     try {
-      return await change();
+      return await runZoned(change, zoneValues: {_ownerScopeKey: scope});
     } finally {
-      _selectionOwner = null;
+      _scopes.remove(scope);
     }
   }
 
@@ -400,7 +405,9 @@ class ScanSession extends ChangeNotifier {
   /// Releases trust prompts that a closing surface can no longer show.
   void releaseOwner(Object owner) {
     if (identical(_pendingOwner, owner)) _pendingOwner = null;
-    if (identical(_selectionOwner, owner)) _selectionOwner = null;
+    for (final scope in _scopes) {
+      if (identical(scope.owner, owner)) scope.released = true;
+    }
   }
 
   /// The selection changed: drop the old connection and connect to the new
@@ -431,7 +438,9 @@ class ScanSession extends ChangeNotifier {
       _setStatus('No scanner. Add a scanner to start.');
       return;
     }
-    unawaited(_connectTo(selected, owner: _selectionOwner));
+    final scope = Zone.current[_ownerScopeKey] as _OwnerScope?;
+    final owner = scope == null || scope.released ? null : scope.owner;
+    unawaited(_connectTo(selected, owner: owner));
   }
 
   /// Probes the selected scanner with `GetScannerElements`. Waits for the
@@ -985,4 +994,15 @@ enum _Retry { connect, scan, preview }
 /// Thrown inside an operation when the session was disposed under it.
 class _SessionDisposed implements Exception {
   const _SessionDisposed();
+}
+
+const _ownerScopeKey = #merescan.scannerChangeOwner;
+
+/// The owner of one call to [ScanSession.changeScanners]. A closed surface
+/// releases it.
+class _OwnerScope {
+  _OwnerScope(this.owner);
+
+  final Object? owner;
+  bool released = false;
 }

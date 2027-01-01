@@ -174,6 +174,22 @@ void main() {
     await until(t, () => exporter.calls > 0 && s.phase == SessionPhase.ready);
   }
 
+  screenTest('the chip shows the saved name after a rename', (t) async {
+    await pumpScreen(t);
+    await connect(t);
+    await t.runAsync(
+      () => h.controller.rename(h.controller.selectedScannerId!, 'Hall'),
+    );
+    await t.pump();
+    expect(
+      find.descendant(
+        of: find.byType(ScannerChip),
+        matching: find.textContaining('Hall'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   screenTest('toolbar tooltips name the shortcuts; only Scan Page is '
       'filled', (t) async {
     h = SessionHarness(

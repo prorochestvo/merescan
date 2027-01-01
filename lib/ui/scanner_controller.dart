@@ -496,7 +496,12 @@ class ScannerController extends ChangeNotifier {
   }
 
   /// Cancels the active discovery search and keeps its resulting state.
-  Future<void> cancelSearch() => _stopSearch();
+  Future<void> cancelSearch() {
+    final wasSearching = _discoveryState == DiscoveryState.searching;
+    final stopped = _stopSearch();
+    if (wasSearching) _notify();
+    return stopped;
+  }
 
   void _startCheck(SavedScanner scanner) {
     if (_disposed) return;

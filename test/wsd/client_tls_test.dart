@@ -126,6 +126,24 @@ void main() {
       expect(scannerOf().requests, isNotEmpty);
     });
 
+    test('a CA-valid certificate for another host is rejected before any SOAP '
+        'arrives', () async {
+      await serve('trusted_wrong_host');
+      final c = client();
+      addTearDown(c.close);
+      await expectLater(
+        c.getScannerElements(),
+        throwsA(
+          isA<CertificateUntrusted>().having(
+            (e) => e.observedDigest,
+            'digest',
+            _digest('trusted_wrong_host'),
+          ),
+        ),
+      );
+      expect(scannerOf().requests, isEmpty);
+    });
+
     test(
       'a failed scan creation keeps the challenge, not UnknownJobOutcome',
       () async {

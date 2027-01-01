@@ -123,6 +123,35 @@ void main() {
       },
     );
 
+    test(
+      'a search restart never publishes idle, and closing notifies once',
+      () async {
+        final h = harness(discovery: _FakeDiscovery());
+        await h.controller.start();
+        h.controller.requestScanners();
+        final states = <DiscoveryState>[];
+        h.controller.addListener(() => states.add(h.controller.discoveryState));
+        h.controller.searchAgain();
+        expect(states, isNot(contains(DiscoveryState.idle)));
+        states.clear();
+        h.controller.dismissScanners();
+        await pumpEventQueue();
+        expect(states, hasLength(1));
+      },
+    );
+
+    test('cancelSearch notifies listeners when it stops a search', () async {
+      final discovery = _FakeDiscovery();
+      final h = harness(discovery: discovery);
+      await h.controller.start();
+      h.controller.requestScanners();
+      var notified = 0;
+      h.controller.addListener(() => notified++);
+      await h.controller.cancelSearch();
+      expect(h.controller.discoveryState, DiscoveryState.idle);
+      expect(notified, greaterThan(0));
+    });
+
     test('Find Scanners opens the window; an open window searches again; '
         'Add by Address keeps a serial until dismissed', () async {
       final discovery = _FakeDiscovery();

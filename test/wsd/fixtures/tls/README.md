@@ -2,13 +2,16 @@
 
 These certificates and keys are synthetic test data for the local TLS fake. They hold no real
 names, hosts, or devices, and they secure nothing. Each names only `127.0.0.1` and
-`localhost`.
+`localhost`, except `trusted_wrong_host`.
 
 - `ca.pem`: a test certificate authority (CA) that stands in for platform trust. Its key was
   discarded after signing.
 - `trusted.pem`, `trusted.key`: a leaf certificate signed by that CA. It is valid for 397 days,
   because macOS rejects a longer validity even under a custom anchor. Run
   `regenerate_trusted.sh` when it expires.
+- `trusted_wrong_host.pem`, `trusted_wrong_host.key`: a leaf signed by the same CA that names only
+  `DNS:printer.invalid`. It tests a hostname mismatch on a chain that platform trust accepts.
+  `regenerate_trusted.sh` creates it.
 - `selfsigned_a.*`, `selfsigned_b.*`: two self-signed leaf certificates with different keys, valid for 100 years.
 - `chain_leaf.pem`, `chain_leaf.key`, `chain_leaf_only.pem`: a leaf signed by an intermediate CA
   that a synthetic root signed. `chain_leaf.pem` holds the leaf, then the intermediate, as a

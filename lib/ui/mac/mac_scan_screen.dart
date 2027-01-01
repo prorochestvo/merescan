@@ -334,7 +334,7 @@ class _MacScanScreenState extends State<MacScanScreen> {
                     state: _c.selected == null
                         ? ScannerState.noScanner
                         : _chipState,
-                    name: _s.scannerName ?? _c.selected?.displayName,
+                    name: _c.selected?.displayName,
                   ),
                 ),
               ),

@@ -133,7 +133,7 @@ class _ScannersViewState extends State<ScannersView> {
     if (snapshot == null) return;
     if (snapshot.selectedId == id) {
       if (reselect) _command('select', {'id': id});
-    } else if (snapshot.lockReason == null) {
+    } else if (snapshot.selectLockReason == null) {
       _command('select', {'id': id});
     }
   }
@@ -310,7 +310,8 @@ class _ScannersViewState extends State<ScannersView> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    snapshot.lockReason ??
+                    snapshot.selectLockReason ??
+                        (removeDisabled ? snapshot.lockReason : null) ??
                         (_renamingId != null
                             ? 'Return saves the name. Esc cancels. An empty name returns the found name.'
                             : 'Double-click a name to rename it. Click a scanner to use it.'),

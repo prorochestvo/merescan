@@ -123,6 +123,7 @@ class SettingsSnapshot {
     required this.scanners,
     required this.selectedId,
     required this.lockReason,
+    required this.selectLockReason,
     required this.discoveryState,
     required this.discovered,
     required this.error,
@@ -140,6 +141,7 @@ class SettingsSnapshot {
         ],
         selectedId: json['selectedId'] as String?,
         lockReason: json['lockReason'] as String?,
+        selectLockReason: json['selectLockReason'] as String?,
         discoveryState: DiscoveryState.values.byName(
           json['discoveryState']! as String,
         ),
@@ -163,6 +165,10 @@ class SettingsSnapshot {
 
   /// Why the selection is locked, or null when it is free.
   final String? lockReason;
+
+  /// Why the selection cannot move to another scanner, or null. A connection
+  /// in progress does not set it.
+  final String? selectLockReason;
   final DiscoveryState discoveryState;
   final List<SettingsFound> discovered;
   final String? error;
@@ -184,6 +190,7 @@ class SettingsSnapshot {
     'scanners': [for (final r in scanners) r.toJson()],
     'selectedId': selectedId,
     'lockReason': lockReason,
+    'selectLockReason': selectLockReason,
     'discoveryState': discoveryState.name,
     'discovered': [for (final f in discovered) f.toJson()],
     'error': error,

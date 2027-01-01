@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:merescan/ui/widgets/scanner_chip.dart';
 import 'package:merescan/document/document.dart';
 import 'package:merescan/ui/export.dart';
 import 'package:merescan/ui/ios/ios_scan_screen.dart';
@@ -157,6 +158,22 @@ void main() {
     await until(t, () => h.session.pageCount == expected);
     await t.pump();
   }
+
+  screenTest('the chip shows the saved name after a rename', (t) async {
+    await pumpScreen(t);
+    await connect(t);
+    await t.runAsync(
+      () => h.controller.rename(h.controller.selectedScannerId!, 'Hall'),
+    );
+    await t.pump();
+    expect(
+      find.descendant(
+        of: find.byType(ScannerChip),
+        matching: find.textContaining('Hall'),
+      ),
+      findsOneWidget,
+    );
+  });
 
   screenTest('the title, the pill and the bottom bar before connecting', (
     t,

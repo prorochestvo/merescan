@@ -373,7 +373,7 @@ void main() {
         await until(tester, () => h.session.connectFailed);
         await tester.pumpAndSettle();
         expect(h.controller.selected?.trustedCertificateSha256, _oldDigest);
-        expect(find.text('Not reachable'), findsWidgets);
+        expect(find.textContaining('Not reachable'), findsWidgets);
         expect(
           find.text(
             '"Office MFP" does not answer. Check that it is on and on the same Wi-Fi network.',
