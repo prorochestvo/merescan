@@ -1,0 +1,34 @@
+# OS
+.DS_Store
+._*
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+
+# Apple
+**/Pods/
+**/xcuserdata/
+**/DerivedData/
+
+# Local secrets
+.env
+.env.*
+
+# Local session handoffs (may hold private network details)
+logs/
+
+# Release signing overrides written by the release job
+macos/Runner/Configs/Signing.xcconfig
+ios/Flutter/Signing.xcconfig
