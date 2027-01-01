@@ -263,7 +263,7 @@ jobs:
           codesign -d --entitlements :- "$app" > "$RUNNER_TEMP/entitlements.plist" 2>/dev/null
           plutil -p "$RUNNER_TEMP/entitlements.plist"
           for key in app-sandbox network.client network.server files.user-selected.read-write; do
-            value=$(plutil -extract "com.apple.security.$key" raw -o - "$RUNNER_TEMP/entitlements.plist" 2>/dev/null || true)
+            value=$(/usr/libexec/PlistBuddy -c "Print :com.apple.security.$key" "$RUNNER_TEMP/entitlements.plist" 2>/dev/null || true)
             [ "$value" = true ] \
               || { echo "::error::Entitlement $key is not true."; exit 1; }
           done
