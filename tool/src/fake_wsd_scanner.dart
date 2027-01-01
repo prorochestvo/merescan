@@ -93,6 +93,9 @@ class FakeScanner {
   /// Wait before every answer, for slow-scanner tests.
   Duration responseDelay = Duration.zero;
 
+  /// The `ScannerName` the capabilities advertise.
+  String scannerName = 'Fake Scanner';
+
   /// Bytes of XML comment appended to the capabilities response.
   int capabilitiesPadding = 0;
 
@@ -219,7 +222,10 @@ class FakeScanner {
       RegExp(r'<sca:JobId>([^<]*)</sca:JobId>').firstMatch(body)?.group(1);
 
   String get _capabilities {
-    var xml = capabilities;
+    var xml = capabilities.replaceFirst(
+      '<sca:ScannerName>Fake Scanner<',
+      '<sca:ScannerName>$scannerName<',
+    );
     if (imageFormat != 'jfif') {
       xml = xml.replaceAll(
         RegExp(
