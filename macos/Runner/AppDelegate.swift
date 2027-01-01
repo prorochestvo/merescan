@@ -15,4 +15,16 @@ class AppDelegate: FlutterAppDelegate {
   @IBAction func openSettings(_ sender: Any?) {
     (mainFlutterWindow as? MainFlutterWindow)?.settingsHost?.open()
   }
+
+  @IBAction func openHelp(_ sender: Any?) {
+    NSWorkspace.shared.open(URL(string: "https://merescan.seilbekskindirov.dev/help.html")!)
+  }
+
+  @IBAction func openPrivacyPolicy(_ sender: Any?) {
+    NSWorkspace.shared.open(URL(string: "https://merescan.seilbekskindirov.dev/privacy.html")!)
+  }
+
+  @IBAction func openFeedback(_ sender: Any?) {
+    NSWorkspace.shared.open(URL(string: "https://merescan.seilbekskindirov.dev/help.html#h-contact")!)
+  }
 }

@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../scan_session.dart';
 import '../scanner_controller.dart';
 import '../scanner_store.dart';
+import '../site_links.dart';
 import '../theme.dart';
 import '../widgets/error_card.dart';
 import '../widgets/page_strip.dart';
@@ -19,9 +20,6 @@ import 'scanners_page.dart';
 import '../../wsd/errors.dart'
     show formatCertificateDigest, isCertificateDigest;
 import '../mac/trust_sheet.dart' show TrustPrompt, formatFingerprint;
-
-/// Opens [uri]; returns false when it could not be opened.
-typedef UriLauncher = Future<bool> Function(Uri uri);
 
 /// The URL that opens the Settings page of the app on iOS
 /// (`UIApplication.openSettingsURLString`).
@@ -331,6 +329,7 @@ class _IosScanScreenState extends State<IosScanScreen> {
     session: _s,
     controller: widget.controller,
     onOpenScanners: _openScanners,
+    launcher: widget.launcher,
   );
 
   @override

@@ -5,11 +5,12 @@ import '../scan_session.dart';
 import '../../wsd/client.dart' show scannerEndpoint;
 import '../scanner_controller.dart';
 import '../scanner_store.dart';
+import '../site_links.dart';
 import '../theme.dart';
 import '../widgets/error_card.dart';
 import '../discovery/discovery.dart';
 import '../mac/scanner_list.dart';
-import 'ios_scan_screen.dart' show UriLauncher, appSettingsUri;
+import 'ios_scan_screen.dart' show appSettingsUri;
 
 /// The saved scanner manager for iPhone.
 class ScannersPage extends StatefulWidget {

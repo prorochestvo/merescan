@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../document/document.dart';
 import '../scan_session.dart';
 import '../scanner_controller.dart';
+import '../site_links.dart';
 import '../theme.dart';
 
 /// The label of a WSD color mode on the iPhone screen.
@@ -20,12 +21,14 @@ Future<void> showSettingsSheet(
   required ScanSession session,
   required ScannerController controller,
   required VoidCallback onOpenScanners,
+  required UriLauncher launcher,
 }) => showCupertinoModalPopup<void>(
   context: context,
   builder: (_) => SettingsSheet(
     session: session,
     controller: controller,
     onOpenScanners: onOpenScanners,
+    launcher: launcher,
   ),
 );
 
@@ -36,11 +39,13 @@ class SettingsSheet extends StatefulWidget {
     required this.session,
     required this.controller,
     required this.onOpenScanners,
+    required this.launcher,
   });
 
   final ScanSession session;
   final ScannerController controller;
   final VoidCallback onOpenScanners;
+  final UriLauncher launcher;
 
   @override
   State<SettingsSheet> createState() => _SettingsSheetState();
@@ -94,6 +99,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
                   if (_s.capabilities != null) ..._scanGroup(colors),
                   if (_s.capabilities != null) _adjustmentsGroup(colors),
                   _scannerGroup(colors),
+                  _aboutGroup(colors),
                 ],
               ),
             ),
@@ -299,5 +305,35 @@ class _SettingsSheetState extends State<SettingsSheet> {
         ),
       ),
     ]);
+  }
+
+  Widget _aboutGroup(ScanColors colors) => _group(colors, [
+    _siteLink(privacyPolicyUri, privacyPolicyLabel, 'privacy'),
+    _siteLink(helpUri, helpLabel, 'help'),
+    _siteLink(feedbackUri, feedbackLabel, 'feedback'),
+  ]);
+
+  Widget _siteLink(Uri uri, String label, String keyName) {
+    Future<void> open() async {
+      try {
+        await widget.launcher(uri);
+      } catch (_) {}
+    }
+
+    return Semantics(
+      link: true,
+      label: label,
+      onTap: open,
+      child: InkWell(
+        key: Key('site-link-$keyName'),
+        onTap: open,
+        child: ExcludeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Text(label),
+          ),
+        ),
+      ),
+    );
   }
 }

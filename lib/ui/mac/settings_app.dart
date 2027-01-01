@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../site_links.dart';
 import '../theme.dart';
 import 'scanners_view.dart';
 import 'settings_relay.dart';

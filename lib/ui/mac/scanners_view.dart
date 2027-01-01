@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../wsd/client.dart';
 import '../scanner_controller.dart';
+import '../site_links.dart';
 import '../theme.dart';
 import 'settings_relay.dart';
 import 'settings_snapshot.dart';
@@ -13,8 +14,6 @@ const _permissionUri =
 const _addressHint =
     'Examples: 192.0.2.10 · scanner.local · 192.0.2.10:8018 · '
     'https://192.0.2.20:8443/wsd · [2001:db8::40]';
-
-typedef UriLauncher = Future<bool> Function(Uri uri);
 
 class ScannersView extends StatefulWidget {
   const ScannersView({super.key, required this.client, required this.launcher});
