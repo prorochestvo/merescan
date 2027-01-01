@@ -118,6 +118,36 @@ jobs:
           set +x
           set -euo pipefail
           umask 077
+          # Keep the secrets in shell variables only: child processes must not inherit them.
+          export -n APPLE_DISTRIBUTION_P12_BASE64 APPLE_DISTRIBUTION_P12_PASSWORD MAC_INSTALLER_P12_BASE64 MAC_INSTALLER_P12_PASSWORD MACOS_PROVISIONING_PROFILE_BASE64
+          # security -i reads its commands from stdin, so no password appears in argv.
+          # It exits with the status of its last command only, so also check its output.
+          # It splits a line of 4096 bytes or more and can echo a part of it, so reject a
+          # long line first. Print fixed messages only, never a line of its output.
+          security_batch() {
+            local LC_ALL=C input out line status=0
+            input=$(cat)
+            while IFS= read -r line; do
+              if [ "${#line}" -gt 2048 ]; then
+                echo "::error::A security command is too long."
+                return 1
+              fi
+            done <<<"$input"
+            out=$(printf '%s\n' "$input" | security -q -i 2>&1) || status=$?
+            if [ "$status" -ne 0 ] || grep -Eq '^(security:|Usage:)' <<<"$out"; then
+              echo "::error::A security command failed."
+              if grep -q 'MAC verification failed' <<<"$out"; then
+                echo "::error::The .p12 password is wrong or the file is damaged."
+              fi
+              return 1
+            fi
+          }
+          # Quote a value for a security -i command line.
+          sq() {
+            case $1 in *$'\n'*) echo "::error::A secret contains a newline." >&2; return 1 ;; esac
+            local s=${1//\\/\\\\}
+            printf '"%s"' "${s//\"/\\\"}"
+          }
           keychain="$RUNNER_TEMP/release.keychain-db"
           profile_dest="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
           # Register every path first so the always() cleanup removes it even if an import fails.
@@ -128,20 +158,23 @@ jobs:
           } >> "$GITHUB_ENV"
           keychain_password=$(openssl rand -hex 24)
           echo "::add-mask::$keychain_password"
-          security create-keychain -p "$keychain_password" "$keychain"
+          keychain_q=$(sq "$keychain")
+          keychain_password_q=$(sq "$keychain_password")
+          printf 'create-keychain -p %s %s\n' "$keychain_password_q" "$keychain_q" | security_batch
           security set-keychain-settings -lut 3600 "$keychain"
-          security unlock-keychain -p "$keychain_password" "$keychain"
+          printf 'unlock-keychain -p %s %s\n' "$keychain_password_q" "$keychain_q" | security_batch
           security list-keychains -d user -s "$keychain" login.keychain-db
           for pair in APPLE_DISTRIBUTION MAC_INSTALLER; do
             b64="${pair}_P12_BASE64"
             pass="${pair}_P12_PASSWORD"
             p12="$RUNNER_TEMP/${pair}.p12"
             printf '%s' "${!b64}" | base64 --decode > "$p12"
-            security import "$p12" -k "$keychain" -P "${!pass}" \
-              -T /usr/bin/codesign -T /usr/bin/productbuild -T /usr/bin/security
+            p12_q=$(sq "$p12")
+            pass_q=$(sq "${!pass}")
+            printf 'import %s -k %s -P %s -T /usr/bin/codesign -T /usr/bin/productbuild -T /usr/bin/security\n' "$p12_q" "$keychain_q" "$pass_q" | security_batch
             rm -f "$p12"
           done
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" >/dev/null
+          printf 'set-key-partition-list -S apple-tool:,apple:,codesign: -s -k %s %s\n' "$keychain_password_q" "$keychain_q" | security_batch
           # The export selects the installer identity by SHA-1, so the certificate name
           # ("3rd Party Mac Developer Installer" or "Mac Installer Distribution") does not matter.
           installer_sha=$(security find-certificate -a -Z -c "Installer" "$keychain" \
@@ -259,13 +292,18 @@ jobs:
       - name: Clean up signing material
         if: always()
         run: |
-          rm -f macos/Runner/Configs/Signing.xcconfig
-          rm -f "$RUNNER_TEMP"/asc/AuthKey_*.p8 "$RUNNER_TEMP/entitlements.plist"
+          # Run every operation even if one fails, then exit non-zero if any failed.
+          set +e
+          failed=0
+          try() { "$@" || { echo "::error::Cleanup failed: $1"; failed=1; }; }
+          try rm -f macos/Runner/Configs/Signing.xcconfig
+          try rm -f "$RUNNER_TEMP"/asc/AuthKey_*.p8 "$RUNNER_TEMP/entitlements.plist"
           IFS=: read -r -a secret_files <<<"${SECRET_FILES:-}"
-          [ "${#secret_files[@]}" -eq 0 ] || rm -f "${secret_files[@]}"
-          [ -z "${PROFILE_PATH:-}" ] || rm -f "$PROFILE_PATH"
-          [ -z "${KEYCHAIN:-}" ] || security delete-keychain "$KEYCHAIN" || true
-          security list-keychains -d user -s login.keychain-db || true
+          [ "${#secret_files[@]}" -eq 0 ] || try rm -f "${secret_files[@]}"
+          [ -z "${PROFILE_PATH:-}" ] || try rm -f "$PROFILE_PATH"
+          if [ -n "${KEYCHAIN:-}" ] && [ -e "$KEYCHAIN" ]; then try security delete-keychain "$KEYCHAIN"; fi
+          try security list-keychains -d user -s login.keychain-db
+          exit "$failed"
 
   ios:
     name: ios
@@ -304,6 +342,36 @@ jobs:
           set +x
           set -euo pipefail
           umask 077
+          # Keep the secrets in shell variables only: child processes must not inherit them.
+          export -n APPLE_DISTRIBUTION_P12_BASE64 APPLE_DISTRIBUTION_P12_PASSWORD IOS_PROVISIONING_PROFILE_BASE64
+          # security -i reads its commands from stdin, so no password appears in argv.
+          # It exits with the status of its last command only, so also check its output.
+          # It splits a line of 4096 bytes or more and can echo a part of it, so reject a
+          # long line first. Print fixed messages only, never a line of its output.
+          security_batch() {
+            local LC_ALL=C input out line status=0
+            input=$(cat)
+            while IFS= read -r line; do
+              if [ "${#line}" -gt 2048 ]; then
+                echo "::error::A security command is too long."
+                return 1
+              fi
+            done <<<"$input"
+            out=$(printf '%s\n' "$input" | security -q -i 2>&1) || status=$?
+            if [ "$status" -ne 0 ] || grep -Eq '^(security:|Usage:)' <<<"$out"; then
+              echo "::error::A security command failed."
+              if grep -q 'MAC verification failed' <<<"$out"; then
+                echo "::error::The .p12 password is wrong or the file is damaged."
+              fi
+              return 1
+            fi
+          }
+          # Quote a value for a security -i command line.
+          sq() {
+            case $1 in *$'\n'*) echo "::error::A secret contains a newline." >&2; return 1 ;; esac
+            local s=${1//\\/\\\\}
+            printf '"%s"' "${s//\"/\\\"}"
+          }
           keychain="$RUNNER_TEMP/release.keychain-db"
           profile_dest="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
           # Register every path first so the always() cleanup removes it even if an import fails.
@@ -314,17 +382,22 @@ jobs:
           } >> "$GITHUB_ENV"
           keychain_password=$(openssl rand -hex 24)
           echo "::add-mask::$keychain_password"
-          security create-keychain -p "$keychain_password" "$keychain"
+          keychain_q=$(sq "$keychain")
+          keychain_password_q=$(sq "$keychain_password")
+          printf 'create-keychain -p %s %s\n' "$keychain_password_q" "$keychain_q" | security_batch
           security set-keychain-settings -lut 3600 "$keychain"
-          security unlock-keychain -p "$keychain_password" "$keychain"
+          printf 'unlock-keychain -p %s %s\n' "$keychain_password_q" "$keychain_q" | security_batch
           security list-keychains -d user -s "$keychain" login.keychain-db
           p12="$RUNNER_TEMP/APPLE_DISTRIBUTION.p12"
           printf '%s' "$APPLE_DISTRIBUTION_P12_BASE64" | base64 --decode > "$p12"
-          security import "$p12" -k "$keychain" -P "$APPLE_DISTRIBUTION_P12_PASSWORD" \
-            -T /usr/bin/codesign -T /usr/bin/security
+          p12_q=$(sq "$p12")
+          pass_q=$(sq "$APPLE_DISTRIBUTION_P12_PASSWORD")
+          printf 'import %s -k %s -P %s -T /usr/bin/codesign -T /usr/bin/security\n' "$p12_q" "$keychain_q" "$pass_q" | security_batch
           rm -f "$p12"
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" >/dev/null
-          security find-identity -v -p codesigning "$keychain" | sed -E 's/[0-9A-F]{40}/<hash>/'
+          printf 'set-key-partition-list -S apple-tool:,apple:,codesign: -s -k %s %s\n' "$keychain_password_q" "$keychain_q" | security_batch
+          identities=$(security find-identity -v -p codesigning "$keychain")
+          grep -Eq "^ +[0-9]+\) [0-9A-F]{40} " <<<"$identities" || { echo "::error::No codesigning identity in the keychain."; exit 1; }
+          printf '%s\n' "$identities" | sed -E 's/[0-9A-F]{40}/<hash>/'
 
           profile="$RUNNER_TEMP/ios.mobileprovision"
           printf '%s' "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$profile"
@@ -423,13 +496,18 @@ jobs:
       - name: Clean up signing material
         if: always()
         run: |
-          rm -f ios/Flutter/Signing.xcconfig
-          rm -f "$RUNNER_TEMP"/asc/AuthKey_*.p8
+          # Run every operation even if one fails, then exit non-zero if any failed.
+          set +e
+          failed=0
+          try() { "$@" || { echo "::error::Cleanup failed: $1"; failed=1; }; }
+          try rm -f ios/Flutter/Signing.xcconfig
+          try rm -f "$RUNNER_TEMP"/asc/AuthKey_*.p8
           IFS=: read -r -a secret_files <<<"${SECRET_FILES:-}"
-          [ "${#secret_files[@]}" -eq 0 ] || rm -f "${secret_files[@]}"
-          [ -z "${PROFILE_PATH:-}" ] || rm -f "$PROFILE_PATH"
-          [ -z "${KEYCHAIN:-}" ] || security delete-keychain "$KEYCHAIN" || true
-          security list-keychains -d user -s login.keychain-db || true
+          [ "${#secret_files[@]}" -eq 0 ] || try rm -f "${secret_files[@]}"
+          [ -z "${PROFILE_PATH:-}" ] || try rm -f "$PROFILE_PATH"
+          if [ -n "${KEYCHAIN:-}" ] && [ -e "$KEYCHAIN" ]; then try security delete-keychain "$KEYCHAIN"; fi
+          try security list-keychains -d user -s login.keychain-db
+          exit "$failed"
 
   android:
     name: android
@@ -460,24 +538,20 @@ jobs:
         run: |
           flutter --version
           java -version
-      - name: Write the upload keystore and the Play service account
+      - name: Write the upload keystore
         env:
           ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
-          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           set +x
           set -euo pipefail
           umask 077
+          export -n ANDROID_UPLOAD_KEYSTORE_BASE64
           keystore="$RUNNER_TEMP/upload.jks"
-          account="$RUNNER_TEMP/play-service-account.json"
-          # Register every path first so the always() cleanup removes it even if a write fails.
           {
-            echo "SECRET_FILES=$keystore:$account"
+            echo "SECRET_FILES=$keystore"
             echo "MERESCAN_KEYSTORE_FILE=$keystore"
-            echo "PLAY_SERVICE_ACCOUNT_FILE=$account"
           } >> "$GITHUB_ENV"
           printf '%s' "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$keystore"
-          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$account"
       - name: Build the signed App Bundle
         env:
           MERESCAN_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -499,6 +573,20 @@ jobs:
           unzip -p "$aab" base/manifest/AndroidManifest.xml > "$RUNNER_TEMP/AndroidManifest.pb"
           grep -aq "$BUNDLE_ID" "$RUNNER_TEMP/AndroidManifest.pb" \
             || { echo "::error::The App Bundle is not for $BUNDLE_ID."; exit 1; }
+      - name: Write the Play service account
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          export -n PLAY_SERVICE_ACCOUNT_JSON
+          account="$RUNNER_TEMP/play-service-account.json"
+          # Register the path before the write so the always() cleanup removes it.
+          echo "SECRET_FILES=$SECRET_FILES:$account" >> "$GITHUB_ENV"
+          echo "PLAY_SERVICE_ACCOUNT_FILE=$account" >> "$GITHUB_ENV"
+          install -m 600 /dev/null "$account"
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$account"
       - name: Upload to Google Play internal testing
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
