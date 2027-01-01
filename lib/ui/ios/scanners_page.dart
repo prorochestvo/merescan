@@ -206,111 +206,141 @@ class _ScannersPageState extends State<ScannersPage> {
                     View.of(context).physicalSize.width /
                     View.of(context).devicePixelRatio,
               ),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-                children: [
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        const Text(
-                          'Scanners',
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                          ),
+              child: NotificationListener<ScrollStartNotification>(
+                onNotification: (_) {
+                  if (_openSwipe != null) {
+                    setState(() => _openSwipe = null);
+                  }
+                  return false;
+                },
+                child: Builder(
+                  builder: (context) {
+                    final saved = _group(colors, _savedRows(colors, lock));
+                    final items = <Widget>[
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            const Text(
+                              'Scanners',
+                              style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: _renaming != null
+                                  ? TextButton(
+                                      key: const Key('rename-cancel'),
+                                      onPressed: () =>
+                                          setState(() => _renaming = null),
+                                      child: const Text('Cancel'),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: _renaming != null
+                                  ? TextButton(
+                                      key: const Key('rename-save'),
+                                      onPressed: _saveRename,
+                                      child: const Text('Save'),
+                                    )
+                                  : TextButton(
+                                      key: const Key('scanners-done'),
+                                      onPressed: _controller.dismissScanners,
+                                      child: const Text('Done'),
+                                    ),
+                            ),
+                          ],
                         ),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: _renaming != null
-                              ? TextButton(
-                                  key: const Key('rename-cancel'),
-                                  onPressed: () =>
-                                      setState(() => _renaming = null),
-                                  child: const Text('Cancel'),
-                                )
-                              : const SizedBox.shrink(),
+                      ),
+                      if (_controller.error != null)
+                        _message(_controller.error!),
+                      if (_actionError != null) _message(_actionError!),
+                      _heading('Saved'),
+                      saved,
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                        child: Text(
+                          _renaming != null
+                              ? 'The name stays in this app. An empty name returns the found name.'
+                              : lock ?? 'Tap a scanner to use it.',
+                          key: lock != null && _renaming == null
+                              ? const Key('scanner-locked')
+                              : null,
+                          style: TextStyle(color: colors.muted, fontSize: 12),
+                        ),
+                      ),
+                      _heading(
+                        'On This Network',
+                        trailing:
+                            _controller.discoveryState ==
+                                    DiscoveryState.searching ||
+                                _controller.discoveryState ==
+                                    DiscoveryState.accessDenied
+                            ? null
+                            : TextButton(
+                                key: const Key('search-again'),
+                                onPressed: _controller.searchAgain,
+                                child: const Text('Search Again'),
+                              ),
+                      ),
+                      _network(colors),
+                      _heading('Add by Address'),
+                      _group(colors, [
+                        TextField(
+                          key: const Key('address-field'),
+                          controller: _address,
+                          keyboardType: TextInputType.url,
+                          autocorrect: false,
+                          enableSuggestions: false,
+                          decoration: InputDecoration(
+                            hintText: 'IP, host, host:port or URL',
+                            errorText:
+                                _addressError ?? addressProblem(_address.text),
+                          ),
+                          onChanged: (_) =>
+                              setState(() => _addressError = null),
+                          onSubmitted: (_) => _addAddress(),
                         ),
                         Align(
                           alignment: Alignment.centerRight,
-                          child: _renaming != null
-                              ? TextButton(
-                                  key: const Key('rename-save'),
-                                  onPressed: _saveRename,
-                                  child: const Text('Save'),
-                                )
-                              : TextButton(
-                                  key: const Key('scanners-done'),
-                                  onPressed: _controller.dismissScanners,
-                                  child: const Text('Done'),
-                                ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (_controller.error != null) _message(_controller.error!),
-                  if (_actionError != null) _message(_actionError!),
-                  _heading('Saved'),
-                  _group(colors, _savedRows(colors, lock)),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                    child: Text(
-                      _renaming != null
-                          ? 'The name stays in this app. An empty name returns the found name.'
-                          : lock ?? 'Tap a scanner to use it.',
-                      key: lock != null && _renaming == null
-                          ? const Key('scanner-locked')
-                          : null,
-                      style: TextStyle(color: colors.muted, fontSize: 12),
-                    ),
-                  ),
-                  _heading(
-                    'On This Network',
-                    trailing:
-                        _controller.discoveryState ==
-                                DiscoveryState.searching ||
-                            _controller.discoveryState ==
-                                DiscoveryState.accessDenied
-                        ? null
-                        : TextButton(
-                            key: const Key('search-again'),
-                            onPressed: _controller.searchAgain,
-                            child: const Text('Search Again'),
+                          child: TextButton(
+                            key: const Key('add-button'),
+                            onPressed:
+                                _address.text.trim().isNotEmpty &&
+                                    addressProblem(_address.text) == null
+                                ? _addAddress
+                                : null,
+                            child: const Text('Add'),
                           ),
-                  ),
-                  _network(colors),
-                  _heading('Add by Address'),
-                  _group(colors, [
-                    TextField(
-                      key: const Key('address-field'),
-                      controller: _address,
-                      keyboardType: TextInputType.url,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      decoration: InputDecoration(
-                        hintText: 'IP, host, host:port or URL',
-                        errorText:
-                            _addressError ?? addressProblem(_address.text),
-                      ),
-                      onChanged: (_) => setState(() => _addressError = null),
-                      onSubmitted: (_) => _addAddress(),
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        key: const Key('add-button'),
-                        onPressed:
-                            _address.text.trim().isNotEmpty &&
-                                addressProblem(_address.text) == null
-                            ? _addAddress
-                            : null,
-                        child: const Text('Add'),
-                      ),
-                    ),
-                  ]),
-                ],
+                        ),
+                      ]),
+                    ];
+                    final children = _openSwipe == null
+                        ? items
+                        : [
+                            for (final item in items)
+                              if (identical(item, saved))
+                                item
+                              else
+                                GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () =>
+                                      setState(() => _openSwipe = null),
+                                  child: AbsorbPointer(child: item),
+                                ),
+                          ];
+                    return ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                      children: children,
+                    );
+                  },
+                ),
               ),
             ),
           ),
@@ -334,6 +364,7 @@ class _ScannersPageState extends State<ScannersPage> {
           key: Key('saved-${scanner.id}'),
           background: colors.paper,
           opened: _openSwipe == scanner.id,
+          anyOpen: _openSwipe != null,
           onOpen: () => setState(() => _openSwipe = scanner.id),
           onClose: () => setState(() => _openSwipe = null),
           actions: [
@@ -620,6 +651,7 @@ class _SwipeRow extends StatefulWidget {
     required this.background,
     required this.actions,
     required this.opened,
+    required this.anyOpen,
     required this.onOpen,
     required this.onClose,
   });
@@ -627,6 +659,7 @@ class _SwipeRow extends StatefulWidget {
   final Color background;
   final List<Widget> actions;
   final bool opened;
+  final bool anyOpen;
   final VoidCallback onOpen;
   final VoidCallback onClose;
 
@@ -662,7 +695,13 @@ class _SwipeRowState extends State<_SwipeRow> {
               duration: const Duration(milliseconds: 160),
               color: widget.background,
               transform: Matrix4.translationValues(offset + _drag, 0, 0),
-              child: widget.child,
+              child: widget.anyOpen
+                  ? GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: widget.onClose,
+                      child: AbsorbPointer(child: widget.child),
+                    )
+                  : widget.child,
             ),
           ],
         ),

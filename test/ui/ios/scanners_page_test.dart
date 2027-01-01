@@ -367,6 +367,84 @@ void main() {
     );
   });
 
+  testWidgets('a tap outside an open swipe closes it and is consumed', (
+    t,
+  ) async {
+    await openWithTwo(t);
+    await t.drag(
+      find.byKey(const Key('saved-scanner-2')),
+      const Offset(-200, 0),
+    );
+    await settle(t);
+    await t.tapAt(t.getCenter(find.text('Scanners')));
+    await settle(t);
+
+    final rename = find.byKey(const Key('swipe-rename-scanner-2'));
+    final hitPath = t.hitTestOnBinding(t.getCenter(rename));
+    expect(
+      hitPath.path.any((entry) => entry.target == t.renderObject(rename)),
+      isFalse,
+    );
+    expect(h.controller.selectedScannerId, 'scanner-1');
+  });
+
+  testWidgets('tapping open row content closes it without selecting it', (
+    t,
+  ) async {
+    await openWithTwo(t);
+    await t.drag(
+      find.byKey(const Key('saved-scanner-2')),
+      const Offset(-200, 0),
+    );
+    await settle(t);
+    await t.tap(find.byKey(const Key('saved-scanner-2')));
+    await settle(t);
+
+    final rename = find.byKey(const Key('swipe-rename-scanner-2'));
+    final hitPath = t.hitTestOnBinding(t.getCenter(rename));
+    expect(
+      hitPath.path.any((entry) => entry.target == t.renderObject(rename)),
+      isFalse,
+    );
+    expect(h.controller.selectedScannerId, 'scanner-1');
+  });
+
+  testWidgets('tapping Rename on an open swipe starts renaming', (t) async {
+    await openWithTwo(t);
+    await t.drag(
+      find.byKey(const Key('saved-scanner-2')),
+      const Offset(-200, 0),
+    );
+    await settle(t);
+    await t.tap(find.byKey(const Key('swipe-rename-scanner-2')));
+    await settle(t);
+
+    expect(find.byKey(const Key('rename-cancel')), findsOneWidget);
+  });
+
+  testWidgets('starting a vertical page scroll closes an open swipe', (
+    t,
+  ) async {
+    await openWithTwo(t);
+    await t.drag(
+      find.byKey(const Key('saved-scanner-2')),
+      const Offset(-200, 0),
+    );
+    await settle(t);
+    await t.drag(
+      find.byKey(const Key('saved-scanner-2')),
+      const Offset(0, -50),
+    );
+    await settle(t);
+
+    final rename = find.byKey(const Key('swipe-rename-scanner-2'));
+    final hitPath = t.hitTestOnBinding(t.getCenter(rename));
+    expect(
+      hitPath.path.any((entry) => entry.target == t.renderObject(rename)),
+      isFalse,
+    );
+  });
+
   testWidgets('long press offers Rename and Remove; Return saves the name', (
     t,
   ) async {
