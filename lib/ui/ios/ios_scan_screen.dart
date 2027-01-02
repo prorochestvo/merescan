@@ -194,12 +194,17 @@ class _IosScanScreenState extends State<IosScanScreen> {
           children: [
             Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
-            SelectableText(
-              value,
-              key: key,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface,
-                fontFamily: 'monospace',
+            // A line that is too wide shrinks; a wrap would split a byte.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: SelectableText(
+                value,
+                key: key,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurface,
+                  fontFamily: 'monospace',
+                ),
               ),
             ),
           ],
@@ -267,7 +272,7 @@ class _IosScanScreenState extends State<IosScanScreen> {
   String _shortFingerprint(String digest) {
     if (!isCertificateDigest(digest)) return digest;
     final bytes = formatCertificateDigest(digest).split(':');
-    return '${bytes.take(8).join(':')}:…:${bytes.skip(29).join(':')}';
+    return '${bytes.take(8).join(':')}\n…:${bytes.skip(29).join(':')}';
   }
 
   Future<void> _openSettings() async {

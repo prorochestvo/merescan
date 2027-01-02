@@ -144,6 +144,24 @@ void main() {
       return h;
     }
 
+    /// Every laid-out line of the text ends at one of its own line breaks.
+    void expectNoWrap(WidgetTester tester, Key key) {
+      final text = tester.widget<SelectableText>(find.byKey(key)).data!;
+      final editable = tester
+          .state<EditableTextState>(
+            find.descendant(
+              of: find.byKey(key),
+              matching: find.byType(EditableText),
+            ),
+          )
+          .renderEditable;
+      final tops = {
+        for (var i = 0; i < text.length; i++)
+          editable.getLocalRectForCaret(TextPosition(offset: i)).top,
+      };
+      expect(tops, hasLength(text.split('\n').length));
+    }
+
     Future<void> startSaved(WidgetTester tester, SessionHarness h) async {
       unawaited(h.controller.start());
       await until(tester, () => h.controller.loaded);
@@ -361,7 +379,7 @@ void main() {
           tester
               .widget<SelectableText>(find.byKey(const Key('trust-stored')))
               .data,
-          'BB:BB:BB:BB:BB:BB:BB:BB:…:BB:BB:BB',
+          'BB:BB:BB:BB:BB:BB:BB:BB\n…:BB:BB:BB',
         );
         expect(
           tester
@@ -369,6 +387,8 @@ void main() {
               .data,
           startsWith('AA:AA:AA:AA'),
         );
+        expectNoWrap(tester, const Key('trust-stored'));
+        expectNoWrap(tester, const Key('trust-observed'));
         await tester.tap(find.byKey(const Key('trust-cancel')));
         await until(tester, () => h.session.connectFailed);
         await tester.pumpAndSettle();
@@ -443,6 +463,7 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
       expect(find.text('Trust and Connect'), findsOneWidget);
+      expectNoWrap(tester, const Key('trust-observed'));
     });
   });
 }

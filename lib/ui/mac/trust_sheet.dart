@@ -40,13 +40,14 @@ class TrustPrompt {
 }
 
 /// Formats a SHA-256 digest of 64 hexadecimal characters as upper-case byte
-/// pairs separated by colons, 16 pairs to a line. Any other text is returned
-/// as it is.
+/// pairs separated by colons, 8 pairs to a line, so a line fits the iPhone
+/// dialog. Any other text is returned as it is.
 String formatFingerprint(String digest) {
   if (!isCertificateDigest(digest)) return digest;
-  final bytes = formatCertificateDigest(digest);
-  const split = 16 * 3 - 1; // The colon after the sixteenth byte.
-  return '${bytes.substring(0, split)}\n${bytes.substring(split + 1)}';
+  final bytes = formatCertificateDigest(digest).split(':');
+  return [
+    for (var i = 0; i < bytes.length; i += 8) bytes.skip(i).take(8).join(':'),
+  ].join('\n');
 }
 
 /// The certificate sheet of frames M8 and M9: a modal panel at the top of the

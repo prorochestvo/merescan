@@ -378,7 +378,8 @@ void main() {
       );
       expect(text.data, formatFingerprint(first));
       expect(text.data, contains('AA:AA'));
-      expect(text.data!.split('\n'), hasLength(2));
+      final line = List.filled(8, 'AA').join(':');
+      expect(text.data!.split('\n'), List.filled(4, line));
       expect(find.byKey(const Key('trust-stored')), findsNothing);
       await t.tap(find.byKey(const Key('trust-approve')));
       await t.pump();
