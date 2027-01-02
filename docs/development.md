@@ -5,7 +5,7 @@ How to build MereScan from source and run its checks.
 ## Prerequisites
 
 - Flutter 3.41.2 (stable)
-- Xcode 26 and CocoaPods for macOS and iOS builds
+- CocoaPods, Xcode 26 for macOS release builds and Xcode 27 for iOS builds
 - JDK 17 and the Android SDK for Android builds
 
 ## Checks

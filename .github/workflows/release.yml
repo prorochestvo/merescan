@@ -308,12 +308,15 @@ jobs:
   ios:
     name: ios
     needs: validate
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     environment: release
     permissions:
       contents: read
     env:
+      # Apple accepts only the iOS 27 SDK from April 2027. The macOS job stays on
+      # Xcode 26, because Flutter builds no x86_64 slice with Xcode 27.
+      XCODE_VERSION: "27.2"
       BUILD_NAME: ${{ needs.validate.outputs.build_name }}
       BUILD_NUMBER: ${{ needs.validate.outputs.apple_build_number }}
     steps:

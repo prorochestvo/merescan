@@ -101,8 +101,12 @@ jobs:
 
   ios-build:
     name: ios-build
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
+    env:
+      # Apple accepts only the iOS 27 SDK from April 2027. The macOS jobs stay on
+      # Xcode 26, because Flutter builds no x86_64 slice with Xcode 27.
+      XCODE_VERSION: "27.2"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
